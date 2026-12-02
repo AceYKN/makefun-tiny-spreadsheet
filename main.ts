@@ -1,65 +1,18 @@
-import f from'node:fs'
-let{MAKEFUN_INPUT_DIR:I='/input',MAKEFUN_OUTPUT_DIR:O='/output'}=process.env,
-E='#DIV/0! #VALUE! #REF! #NAME? #N/A #NUM! #CIRC!'.split(' ').map(e=>({e})),A0={...E[6]},
-X=i=>{throw E[i]},
-F=v=>isFinite(v)?v||0:X(5),
-t=v=>'nsb'.indexOf((typeof v)[0]),
-N=v=>t(v)-1?+v||0:(v=v.trim().match(/^([+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?)(%?)$/i))?F(v[4]?v[1]/100:+v[1]):X(1),
-T=v=>N(v)|0,
-S=v=>!t(v)?''+ +v.toPrecision(15):t(v)>1?v?'TRUE':'FALSE':v??'',
-B=v=>t(v)-1?!!v:(v=v.toUpperCase())=='TRUE'?!0:v=='FALSE'?!1:X(1),
-K=(a,b,z=[0,'',!1])=>(a??=z[t(b)]??0,b??=z[t(a)],t(a)-t(b)||(t(a)==1&&(a=a.toLowerCase(),b=b.toLowerCase()),a<b?-1:+(a>b))),
-R=(a,b)=>{let x=a.charCodeAt(),r=+a.slice(1),y=b.charCodeAt(),s=+b.slice(1),z=[],w;if(x>y)[x,y]=[y,x];if(r>s)[r,s]=[s,r];for(;r<=s;r++){w=[];for(let i=x;i<=y;i++)w.push(Buffer.from([i])+r);z.push(w)}return z},
-P,M,
-C=k=>k in M?M[k]:k in P?(M[k]=A0,M[k]=ev(P[k])):null,
-G=k=>{let v=C(k);if(v?.e)throw v;return v},
-E1=r=>(r=r.flat(),r.some(k=>M[k]==A0)&&X(6),r.map(G)),
-A=g=>g.flatMap(x=>x.r?E1(x.r).filter(v=>!t(v)):N(x())),
-U=a=>a.reduce((s,x)=>F(s+x),0),
-J=r=>(a,b)=>{let s=S(a()),c=b?T(b()):1;return c<0?X(1):r?c?s.slice(-c):'':s.slice(0,c)},
-Z=j=>a=>(a=N(a()),a>=61&a<2958466?+new Date(((a|0)-25569)*864e5).toJSON().split(/\D/)[j]:X(5)),
-L=(v,a,q)=>{let b=-1,i=0,c;for(let k of a){if(t(c=C(k))==t(v)){if(q*(c=K(c,v))>0)break;if(!c||q){b=i;if(!q)break}}i++}return b<0?X(4):b},
-FN={
-TRUE:!0,FALSE:!1,
-IF:(a,b,c)=>B(a())?b():c?c():!1,
-SUM:(...g)=>U(A(g)),
-AVERAGE:(...g)=>(g=A(g)).length?U(g)/g.length:X(0),
-MIN:(...g)=>(g=A(g)).length?Math.min(...g):0,
-MAX:(...g)=>(g=A(g)).length?Math.max(...g):0,
-COUNT:(...g)=>{let c=0,v;for(let x of g)if(x.r)for(v of x.r.flat())!t(C(v))&&c++;else try{(v=x())!=null&&(N(v),c++)}catch{}return c},
-VLOOKUP(a,b,c,d){let v=a()??X(4),r=b.r||X(1),k=T(c()),q=d?B(d()):1;return k<1?X(1):k>r[0].length?X(2):G(r[L(v,r.map(w=>w[0]),+q)][k-1])},
-INDEX(a,b,c){let r=a.r||X(1),y=T(b()),x=c?T(c()):r.length-1?1:(x=y,y=1,x);return y<1|x<1?X(1):G(r[y-1]?.[x-1]??X(2))},
-MATCH(a,b,c){let v=a()??X(4),r=b.r||X(1),q=c?T(c()):1;return r.length>1&r[0].length>1?X(4):L(v,r.flat(),q)+1},
-CONCAT:(...g)=>g.flatMap(x=>x.r?E1(x.r):x()).map(S).join(''),
-LEFT:J(),RIGHT:J(1),LEN:a=>S(a()).length,
-DATE(a,b,c){let y=T(a()),s=Date.UTC(y,T(b())-1,T(c()))/864e5+25569;return y>=1900&y<1e4&s>=61&s<2958466?s:X(5)},
-YEAR:Z(0),MONTH:Z(1),DAY:Z(2)
-},
-OP=(o,l,b)=>o=='&'?S(l())+S(b()):'=<>'.includes(o[0])?(b=K(l(),b()),o.includes(b<0?'<':b?'>':'=')):(l=N(l()),b=N(b()),F(o=='+'?l+b:o=='-'?l-b:o=='*'?l*b:o=='/'?b?l/b:X(0):l||b>0?l**b:X(b?0:5))),
-ev=s=>{
-try{
-let k=s.match(/"[^"]*"|<>|<=|>=|[\d.]+|\$?[A-Z_][\w$]*|\S/gi),i=0,
-H=()=>{
-let q=k[i++],a,g,x,r
-if(q=='+'|q=='-')return a=H(),q=='+'?()=>a():()=>-N(a())||0
-if(q=='(')a=W(),i++
-else if(q<'#')a=()=>q.slice(1,-1)
-else if(q>='.'&q<':')a=()=>+q||0
-else if(k[i]=='('){for(i++,g=[];k[i]!=')';k[i]==','&&i++)g.push(W());i++;x=FN[q.toUpperCase()];a=()=>typeof x=='function'?x(...g):X(3)}
-else if(t(x=FN[q.toUpperCase()])>1)a=()=>x
-else if(/^[A-Z][1-9]\d{0,2}$/.test(q=q.replace(/\$/g,''))){x=k[i]==':';r=x?(i++,R(q,k[i++].replace(/\$/g,''))):[[q]];a=x?()=>X(1):()=>G(q);a.r=r}
-else a=()=>X(3)
-while(k[i]=='%'){i++;let l=a;a=()=>N(l())/100||0}
-return a
-},
-W=(m=1)=>{let a=H(),q;while((q='   =<>&  +- */ ^'.indexOf(k[i]?.[0])/3|0)>=m){let o=k[i++],b=W(q+1),l=a;a=()=>OP(o,l,b)}return a}
-return W()()
-}catch(e){return e==A0?E[6]:e}
-}
-for(let d of f.readdirSync(I)){
-P={};M={}
-;(f.readFileSync(`${I}/${d}/workbook.txt`)+'').replace(/(.+)\t([^\r\n]*)/g,(_,k,v)=>v[0]=='='?P[k]=v.slice(1):M[k]=v[0]=="'"?v.slice(1):v=='TRUE'?!0:v=='FALSE'?!1:v&&+v==v?+v||0:v)
-let q=`${O}/${d}`,o=''
-for(let k in P){let v=C(k);o+=k+'\t'+(v==null?0:v.e||(t(v)==1?JSON.stringify(v):S(v)))+'\n'}
-f.mkdirSync(q,{recursive:!0});f.writeFileSync(q+'/values.txt',o)
-}
+import c from'fs'
+import z from'zlib'
+let B=Buffer.from;eval(''+z.brotliDecompressSync(B(B(`b=%|M-f>yK8N(Aigo<5?{@wzX# +S>Zt|i|J*y}%MZ+}>(~3ZO{6e?CqiN
+(hyE;Y3Kh &4=*EQlrmxGQ1Pe<}_5.(32A$sivLzvnw6%hex=Yu-A%sbo,Y5Ux{jnJIF@);Cwx$w?k^A#:Ow@SzF=OM3-E6plCCaQY]ZMvjx(-l+:*Q'k'[Ixz,cm,s>y!O[>[={2KUd%=Q
+|RAdC[d#>+<5K(f")o!oD<vqy]*NBz4Xnnk&m+c/n^@Z?<lJ.R6RDPwb?B}ZQ*>&9[wo2LR?74<gMXmo+z,0/!MI:p=T[8V)>u$:KL
+z~'8bF8zc;?9Md_HSmiP8MucM0YKV..l-HU~*qQZ._0_~9'fZxWCR7nJYIdHH<t!?Kq)qs&;gImO!*Y}R:Z}?s9XZ 9+))G/}XH=w%2%WY(q04,l{wLrJ<+6jDMSY~2!%{Gi$ktWA;@?E*av,@yZ*"
+[%r7:^w3IxmR}N5GXV43({oJbGQQR-pF@z"m'h$sVeKJXa3B~%Ks8~-^$D&N<*zSv=A"Z;P=QP<MuA6nmD&9dsmfmOIcVo$K # :<pZr1IJjfiP5Tz06Dq 1?vqc0x$G"/l$Z#[XL
+*bo YOJ6Y#>#F27yZw9-?L}y4#Uc| *?*B7uiy8%gcrhm'^!DfT4)18P-y<#*?V|.]GO2f
+Vv)Z|1YF(Zkpz%;)NZAUpQy"+h%v)_o==y'nw^F=/YHtCmuDd1$S658t<X?xxXnPItJ-FWo4>ZSFuxs%"0+F<gA1:Q%Mh=*~(;6Gq!Tb6SwNd3upA}Z+Xxp[soYcMkh"KMdf3?BLLTrJB?v%t+l 2oQ0ofNDo#ipy/ Fx2L4v4Se(x|OJ,D_]&/X7k/u"jb)e{rWVW(A%%go(YW.$X{-;NBEaV!0pgi08[~ptazSvZTuN1M&Om::N2 fHt34SxH8DxW#sHBTu~A~,P<5
+uralAz
+K!Tu!,)T1BkmhM2s6Mo!ktVNQC@&}#G?0_
+2X-kEPOZo<Q%to[n|p*(2/C8jks7~eE@<i[-!&o06K-.k<jUeQ7bb/?Kpi5R&=Yrq| [yP+DO=vj&B6tp=I3vY(@N0_Q0.I/g'G{!4U0XN*+s"~nxXQX,NRYyk|7TrY5f[;k>=,M>lGCxB0,)VPYM PY=HSS(!hczfc@&MW%X8#~T,x0IYn60/3Ru)bPkv%89fS'=NI7Ih;(T(AY#98cKs,O6XC190(2OGixd'.zh$6,rf }Ykus3&ed@?tzc )N/@McPPi_Z9i
+5?jyV6Et_61S%Q-fY n[*c{PXE4#3juP.PR3t6X#7Lk$@bA&E&F3</A<WggwO3
+FF@E:t
+g
+!bd;^DU(EGiZ,&Outiq6&>rAhP 1bhE-(YeXV-i_C!*p)e?f(H 5qLu=/"NY[%g%z]U&R_y~M]o<lfI{Y57MLJ3qoXd|}5npX@{o.-|wGt)sTXl*
+$eGktTD7#*+OLaE$):DjS2vpVnZox%
+B0A*_6<>Y}=o.NX9B,cgtpoHY/g]1A4Z3/SB|9tW:*8zS_rL%,yt{<KKD#AmOq{QI}nDe8wKIu<?}w3'p+h_+9k[Nv_GuqI~kfCsNJuI:/wh K]fDOQ/ >"zVOoyr=z7F[=$r'(X}|$n]M,TH_=))[/KAGqT^(>GZ41#mDW:4-]k$L6*{X4o^[prYURf%P6H2x SGvJy_o?2O#DZ?,&Xv(j"lq;O}o.]'a4U%Dd7m(Mo%4y0A'7F1`).reduce((b,c)=>b*94n+BigInt(c<32?0:c-31-(c>92)-(c>96)),0n).toString(16),'hex')))
